@@ -438,6 +438,7 @@ class AppModules(
             accountsCache = accountsCache,
             nip05ClientBuilder = { nip05Client },
             clientBuilder = { client },
+            authCoordinator = authCoordinator,
             localPreferences = LocalPreferences,
             scope = applicationIOScope,
         )

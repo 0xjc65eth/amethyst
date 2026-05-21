@@ -36,7 +36,6 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.mutableStateOf
 import com.vitorpamplona.amethyst.R
-import com.vitorpamplona.amethyst.service.relayClient.authCommand.compose.RelayAuthSubscription
 import com.vitorpamplona.amethyst.service.relayClient.reqCommand.account.AccountFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.ui.StringResSetup
 import com.vitorpamplona.amethyst.ui.components.toasts.DisplayErrorMessages
@@ -171,8 +170,10 @@ class NestActivity : AppCompatActivity() {
                 ManageRelayServices()
                 ManageWebOkHttp()
 
-                // Adds this account to the authentication procedures for relays.
-                RelayAuthSubscription(accountViewModel)
+                // The foreground account is already registered with
+                // AuthCoordinator at login (see
+                // AuthCoordinator.setForegroundAccount), so no Compose
+                // subscription is needed here.
 
                 // Loads account information + DMs and Notifications from Relays.
                 AccountFilterAssemblerSubscription(accountViewModel)

@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.model.Account
 import com.vitorpamplona.amethyst.model.AccountSettings
 import com.vitorpamplona.amethyst.model.accountsCache.AccountCacheState
+import com.vitorpamplona.amethyst.service.relayClient.authCommand.model.AuthCoordinator
 import com.vitorpamplona.amethyst.ui.navigation.routes.Route
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -80,6 +81,7 @@ class AccountSessionManager(
     val accountsCache: AccountCacheState,
     val nip05ClientBuilder: () -> Nip05Client,
     val clientBuilder: () -> INostrClient,
+    val authCoordinator: AuthCoordinator,
     val localPreferences: LocalPreferences,
     val scope: CoroutineScope,
 ) {
@@ -107,7 +109,10 @@ class AccountSessionManager(
         }
     }
 
-    private fun requestLoginUI() = _accountContent.update { AccountState.LoggedOff }
+    private fun requestLoginUI() {
+        authCoordinator.setForegroundAccount(null)
+        _accountContent.update { AccountState.LoggedOff }
+    }
 
     suspend fun loginAndStartUI(
         key: String,
@@ -185,6 +190,12 @@ class AccountSessionManager(
         routeBuilder: ((account: Account) -> Route?)? = null,
     ) {
         val account = accountsCache.loadAccount(accountSettings)
+        // Register the new account with AuthCoordinator before flipping
+        // the state flow so that any UI/relay reaction to the swap
+        // (filter subscriptions, AUTH challenges) already sees the new
+        // signer — the old foreground account never gets to sign AUTH
+        // for the new session.
+        authCoordinator.setForegroundAccount(account)
         _accountContent.update {
             AccountState.LoggedIn(account, routeBuilder?.invoke(account))
         }

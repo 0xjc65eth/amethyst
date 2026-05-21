@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
+import java.util.concurrent.atomic.AtomicReference
 
 class ScreenAuthAccount(
     val account: Account,
@@ -38,6 +39,13 @@ class AuthCoordinator(
     client: INostrClient,
     scope: CoroutineScope,
 ) {
+    // The foreground (logged-in) account. Updated atomically by
+    // AccountSessionManager during login / switch / logoff, before the
+    // new-account state propagates to UI or relay subscriptions. Keeping
+    // this off the Compose lifecycle prevents the race where AUTH
+    // challenges land in the gap between an account swap and the new
+    // composition committing.
+    private val foregroundAccount = AtomicReference<Account?>(null)
     private val authWithAccounts = ListWithUniqueSetCache<ScreenAuthAccount, Account> { it.account }
     private val tempAccount by lazy {
         NostrSignerSync()
@@ -48,8 +56,12 @@ class AuthCoordinator(
             client,
             scope,
             signWithAllLoggedInUsers = { authTemplate ->
+                val accounts = linkedSetOf<Account>()
+                foregroundAccount.get()?.let { accounts.add(it) }
+                accounts.addAll(authWithAccounts.distinct())
+
                 val results =
-                    authWithAccounts.distinct().mapNotNull {
+                    accounts.mapNotNull {
                         if (it.signer.isWriteable()) {
                             try {
                                 it.signer.sign(authTemplate)
@@ -73,6 +85,15 @@ class AuthCoordinator(
 
     fun destroy() {
         receiver.destroy()
+    }
+
+    // Called by AccountSessionManager on login/switch/logoff. Must run
+    // before the new account propagates to UI or relay subscriptions.
+    fun setForegroundAccount(account: Account?) {
+        if (isDebug) {
+            Log.d("AuthCoordinator") { "Foreground account set to ${account?.signer?.pubKey}" }
+        }
+        foregroundAccount.set(account)
     }
 
     // This is called by main. Keep it really fast.

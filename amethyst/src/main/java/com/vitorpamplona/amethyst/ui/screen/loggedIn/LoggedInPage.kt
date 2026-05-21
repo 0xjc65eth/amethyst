@@ -43,7 +43,6 @@ import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.model.Account
 import com.vitorpamplona.amethyst.service.notifications.PushNotificationUtils
-import com.vitorpamplona.amethyst.service.relayClient.authCommand.compose.RelayAuthSubscription
 import com.vitorpamplona.amethyst.service.relayClient.reqCommand.account.AccountFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.service.relayClient.reqCommand.account.AccountForegroundFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.ui.navigation.AppNavigation
@@ -77,8 +76,10 @@ fun LoggedInPage(
 
     accountViewModel.firstRoute = route
 
-    // Adds this account to the authentication procedures for relays.
-    RelayAuthSubscription(accountViewModel)
+    // The foreground account is registered with AuthCoordinator
+    // synchronously by AccountSessionManager.startUI before this
+    // composition runs, so no Compose-driven subscription is needed
+    // here. See AuthCoordinator.setForegroundAccount.
 
     // Loads account information + DMs and Notifications from Relays.
     AccountFilterAssemblerSubscription(accountViewModel)

@@ -43,7 +43,6 @@ import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.commons.call.CallState
 import com.vitorpamplona.amethyst.service.call.CallSessionBridge
 import com.vitorpamplona.amethyst.service.call.notification.CallNotifier
-import com.vitorpamplona.amethyst.service.relayClient.authCommand.compose.RelayAuthSubscription
 import com.vitorpamplona.amethyst.service.relayClient.reqCommand.account.AccountFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.ui.StringResSetup
 import com.vitorpamplona.amethyst.ui.call.session.CallSession
@@ -141,8 +140,10 @@ class CallActivity : AppCompatActivity() {
                 ManageRelayServices()
                 ManageWebOkHttp()
 
-                // Adds this account to the authentication procedures for relays.
-                RelayAuthSubscription(accountViewModel)
+                // The foreground account is already registered with
+                // AuthCoordinator at login (see
+                // AuthCoordinator.setForegroundAccount), so no Compose
+                // subscription is needed here.
 
                 // Loads account information + DMs and Notifications from Relays.
                 AccountFilterAssemblerSubscription(accountViewModel)
